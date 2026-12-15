@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.torn.com; base-uri 'none'; form-action 'none'"><title>Mars | Organized Crimes</title>
+<style>
+:root{color-scheme:dark;--bg:#10141d;--panel:#191f2b;--line:#333b4b;--muted:#a5afc2;--accent:#f5a078}*{box-sizing:border-box}body{background:var(--bg);color:#e9edf5;font:15px/1.5 system-ui,sans-serif;margin:0}main{max-width:1260px;margin:auto;padding:24px}header{display:flex;align-items:center;gap:16px;margin-bottom:24px}.planet{width:62px;height:62px;border-radius:50%;background:linear-gradient(145deg,#ffd0a0,#bd593b 55%,#743126);box-shadow:0 0 35px #be654a44}h1{margin:0;letter-spacing:2px;font-size:28px}h2{font-size:18px;margin:0 0 12px}p{margin:8px 0}small,.muted{color:var(--muted)}a{color:var(--accent)}.panel,.kpi{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:16px;margin-bottom:14px}.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}label{display:grid;gap:4px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.kpi strong{display:block;font-size:26px}button,input,select{font:inherit;background:#111722;color:#e9edf5;border:1px solid #465169;border-radius:7px;padding:9px 11px}button{cursor:pointer}button.primary{background:#ef9b75;color:#1c1513;font-weight:700}button:disabled{opacity:.45;cursor:not-allowed}input[type=number]{width:90px}.status{border-left:3px solid var(--accent);padding:10px;background:#262b36}.scroll{overflow:auto}table{width:100%;border-collapse:collapse}td,th{padding:9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:12px;text-transform:uppercase}.warn{color:#f4c079}.bad{color:#ff9e9e}.good{color:#80d5a6}.crime{border:1px solid var(--line);border-radius:9px;margin:12px 0;padding:12px}.crime h3{margin:0 0 5px;font-size:16px}footer{font-size:12px;color:var(--muted)}@media(max-width:600px){main{padding:12px}h1{font-size:22px}}
+</style></head><body><main>
+<header><div class="planet" aria-hidden="true"></div><div><small>ORION RESEARCH LABORATORIES</small><h1>MARS · OC COMMAND</h1><small>Organized Crimes 2.0 • v0.1 experimental</small></div></header>
+<p><a href="./index.html">← Training dashboard</a> · <a href="./OC_SETUP.md">OC setup &amp; engineering notes</a></p>
+<section class="panel"><h2>Connect to your faction</h2><p class="muted">Read-only. Use an authorized faction API key with access to crimes and members. No automatic game actions. Data and keys remain in page memory; no history or credentials are saved.</p><div class="row"><label>Torn API key<input id="key" type="password" autocomplete="off" spellcheck="false" maxlength="16"></label><button class="primary" id="sync">Load / refresh</button><button id="demo">Try demo</button><button id="clear">Clear session</button></div><p id="status" class="status" role="status" aria-live="polite">Ready. Try a fictional faction first.</p></section>
+<div class="cards" id="cards"></div>
+<section class="panel"><h2>Active operations</h2><div class="row"><label>Search<input id="search" placeholder="Crime, role, member"></label><label>Show<select id="filter"><option value="all">All</option><option value="open">Vacant slots</option><option value="low">Low CPR</option><option value="items">Missing items</option><option value="ready">Timer elapsed</option></select></label><label>CPR flag below (%)<input id="threshold" type="number" min="0" max="100" value="70"></label><button id="export">Export active slots CSV</button></div><p class="muted">CPR is the reported checkpoint pass rate for a filled role, not overall crime success. Threshold is a leadership preference, not an official minimum. Empty slots are not scored.</p><div id="active"></div></section>
+<section class="panel"><h2>Members not enrolled in an OC</h2><p class="muted">Based on the roster's explicit is_in_oc flag and loaded active slots. Unknown flags are not treated as unassigned.</p><div id="unassigned"></div></section>
+<section class="panel"><h2>Completed operations · past 30 days</h2><p id="historyNote" class="muted">No data loaded.</p><div class="scroll"><table><thead><tr><th>Crime</th><th>Difficulty</th><th>Outcome</th><th>Executed (UTC)</th><th>Money reward</th><th>Respect</th></tr></thead><tbody id="history"></tbody></table></div></section>
+<footer>Read-only official Torn API v2. No auto-join, assignment, execution or payout. Results are snapshots, not live timers. Verify all readiness and availability in Torn before acting. <a href="https://www.torn.com/api.html">Official API documentation</a></footer></main>
+<script>
+'use strict';
+
+function summarize(c, roster, threshold, now){
+  const slots=c.slots;
+  if(!Array.isArray(slots)||!slots.length) throw Error('Unexpected OC slots; check API version.');
+  const filled=slots.filter(s=>s.user&&Number.isSafeInteger(s.user.id));
+  const missing=filled.filter(s=>s.item_requirement?.is_available===false);
+  const low=filled.filter(s=>typeof s.checkpoint_pass_rate==='number'&&s.checkpoint_pass_rate<threshold);
+  const unknown=filled.filter(s=>typeof s.checkpoint_pass_rate!=='number'||(s.item_requirement!=null&&typeof s.item_requirement.is_available!=='boolean'));
+  const blocked=filled.filter(s=>{const state=roster.get(s.user.id)?.status?.state;return typeof state==='string'&&!['okay','ok'].includes(state.toLowerCase());});
+  const status=String(c.status||'Unknown').toLowerCase();
+  const ready=typeof c.ready_at==='number'&&c.ready_at>0&&c.ready_at<=now;
+  let label=filled.length<slots.length?'Recruiting':missing.length?'Missing items':blocked.length?'Check member status':!ready?'Planning / timer unknown':unknown.length?'Check incomplete data':'Timer elapsed — verify in Torn';
+  if(!['recruiting','planning'].includes(status))label='API status: '+status;
+  return {filled,missing,low,unknown,blocked,status,ready,label};
+}
+function uncovered(members,active){
+  const assigned=new Set(active.flatMap(c=>c.slots.map(s=>s.user?.id).filter(Number.isSafeInteger)));
+  return members.filter(m=>m.is_in_oc===false&&!assigned.has(m.id));
+}
+
+const $=id=>document.getElementById(id);
+let data=null,busy=false;
+const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const time=v=>typeof v==='number'&&v>0&&Number.isFinite(v)?new Date(v*1000).toISOString().replace('T',' ').slice(0,16):'—';
+const num=v=>typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('en-US'):'—';
+const role=s=>[s.position||'Role',s.position_info?.number??s.position_number??''].filter(Boolean).join(' ');
+const say=s=>$('status').textContent=s;
+const name=(s,roster)=>s.user?.id?roster.get(s.user.id)?.name||('Player #'+s.user.id):'Vacant';
+const safeStatus=c=>String(c.status||'Unknown').toLowerCase();
+function assertCrimes(x){if(!Array.isArray(x)||x.some(c=>!Number.isSafeInteger(c.id)||!Array.isArray(c.slots)||!c.slots.length||c.slots.some(s=>!s||typeof s!=='object'||!Object.hasOwn(s,'user')||(s.user!==null&&!Number.isSafeInteger(s.user?.id)))))throw Error('Unexpected OC 2.0 response. Verify faction migration and API schema.');return x;}
+let last=0;
+async function req(path,params,key){
+ const wait=Math.max(0,1200-(Date.now()-last));if(wait)await new Promise(r=>setTimeout(r,wait));last=Date.now();
+ const u=new URL('https://api.torn.com/v2/faction/'+path);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
+ let r;try{r=await fetch(u,{headers:{Authorization:'ApiKey '+key},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});}catch{throw Error('Could not reach Torn. Check network, browser and API availability.');}
+ let j;try{j=await r.json();}catch{throw Error('Unexpected API response (HTTP '+r.status+').');}
+ if(j.error||!r.ok){const code=j.error?.code;throw Error('Torn API error '+(Number.isFinite(code)?code:r.status)+'. '+([7,16,18,23,403].includes(code)||r.status===403?'Check faction API permissions and key access.':'Check key, faction membership or API rate limit.'));}
+ return j;
+}
+async function crimes(cat,key,extra={}){
+ const rows=new Map();let offset=0;
+ for(let i=0;i<20;i++){
+  const j=await req('crimes',{cat,limit:100,offset,...extra},key);const page=assertCrimes(j.crimes);let added=0;
+  for(const c of page){if(!rows.has(c.id))added++;rows.set(c.id,c);}
+  const next=j._metadata?.links?.next;
+  if(!next&&page.length<100)return {rows:[...rows.values()],complete:true};
+  if(!page.length)return {rows:[...rows.values()],complete:true};
+  if(!added)return {rows:[...rows.values()],complete:false};
+  if(next){let u;try{u=new URL(next,'https://api.torn.com');}catch{return {rows:[...rows.values()],complete:false};}
+   if(u.origin!=='https://api.torn.com'||u.pathname!=='/v2/faction/crimes')return {rows:[...rows.values()],complete:false};
+   const raw=u.searchParams.get('offset');const n=raw===null?NaN:Number(raw);
+   if(!Number.isSafeInteger(n)||n<=offset)return {rows:[...rows.values()],complete:false};offset=n;
+  }else offset+=page.length;
+ }
+ return {rows:[...rows.values()],complete:false};
+}
+function render(){
+ const d=data;if(!d){$('cards').innerHTML='';$('active').textContent='No operations loaded.';$('unassigned').textContent='No roster loaded.';$('history').innerHTML='';$('historyNote').textContent='No data loaded.';return;}
+ const roster=new Map(d.members.map(m=>[m.id,m]));const t=Math.max(0,Math.min(100,Number($('threshold').value)||0));const now=d.at;
+ const reports=d.active.map(c=>({c,...summarize(c,roster,t,now)}));
+ const free=uncovered(d.members,d.active);const open=reports.reduce((a,r)=>a+r.c.slots.length-r.filled.length,0);
+ const elapsed=reports.filter(r=>r.ready&&r.filled.length===r.c.slots.length).length;
+ $('cards').innerHTML=[['Active OCs',reports.length],['Open slots',open],['Timer elapsed / full',elapsed],['Flagged low CPR roles',reports.reduce((a,r)=>a+r.low.length,0)],['Members not in OC',free.length]].map(([l,v])=>'<div class="kpi"><small>'+esc(l)+'</small><strong>'+esc(v)+'</strong></div>').join('');
+ const query=$('search').value.toLowerCase();const f=$('filter').value;
+ const filtered=reports.filter(r=>{const c=r.c;if(f==='open'&&r.filled.length===c.slots.length||f==='low'&&!r.low.length||f==='items'&&!r.missing.length||f==='ready'&&!(r.ready&&r.filled.length===c.slots.length))return false;return [c.name,c.id,...c.slots.flatMap(s=>[role(s),name(s,roster)])].join(' ').toLowerCase().includes(query);});
+ $('active').innerHTML=filtered.map(r=>{const c=r.c;return '<article class="crime"><h3>'+esc(c.name)+' · Level '+esc(c.difficulty)+' · #'+esc(c.id)+'</h3><p>'+esc(c.status)+' · '+r.filled.length+'/'+c.slots.length+' filled · Ready time: '+esc(time(c.ready_at))+' UTC</p><p class="warn">'+esc(r.label)+'</p><div class="scroll"><table><thead><tr><th>Role</th><th>Member</th><th>CPR</th><th>Required item</th><th>Player status</th></tr></thead><tbody>'+c.slots.map(s=>{const filled=!!s.user;const cp=filled&&typeof s.checkpoint_pass_rate==='number'?s.checkpoint_pass_rate:null;const it=s.item_requirement;const item=it==null?'None reported':'Item #'+it.id+' · '+(!filled?'Check on assignment':it.is_available===true?'Available':it.is_available===false?'Missing':'Unknown');return '<tr><td>'+esc(role(s))+'</td><td>'+esc(name(s,roster))+'</td><td class="'+(cp!==null&&cp<t?'warn':'')+'">'+esc(cp===null?'—':cp+'%')+'</td><td class="'+(filled&&it?.is_available===false?'bad':'')+'">'+esc(item)+'</td><td>'+esc(filled?roster.get(s.user.id)?.status?.state||'Unknown':'—')+'</td></tr>';}).join('')+'</tbody></table></div></article>';}).join('')||'<p>No matching operations.</p>';
+ $('unassigned').textContent=free.map(m=>m.name+' [#'+m.id+'] — '+(m.status?.state||'Unknown')).join(' · ')||'None reported.';
+ const unknown=d.members.filter(m=>typeof m.is_in_oc!=='boolean').length;if(unknown)$('unassigned').textContent+=' ('+unknown+' roster flags unknown.)';
+ const won=d.history.filter(c=>safeStatus(c)==='successful').length, lost=d.history.filter(c=>safeStatus(c)==='failure').length;
+ $('historyNote').textContent=(d.historyComplete?'':'Partial results: pagination limit or unsupported pagination. ')+d.history.length+' returned · '+won+' successful · '+lost+' failed'+(won+lost?' · '+(100*won/(won+lost)).toFixed(1)+'% success among recognized outcomes':'');
+ $('history').innerHTML=d.history.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(c.difficulty)+'</td><td>'+esc(c.status)+'</td><td>'+esc(time(c.executed_at))+'</td><td>'+esc(num(c.rewards?.money))+'</td><td>'+esc(num(c.rewards?.respect))+'</td></tr>').join('');
+}
+function lock(v){busy=v;for(const id of ['sync','demo','clear'])$(id).disabled=v;}
+$('sync').onclick=async()=>{if(busy)return;const key=$('key').value.trim();if(!/^[a-zA-Z0-9]{16}$/.test(key)){say('Enter a valid 16-character API key.');return;}$('key').value='';lock(true);say('Loading faction roster and OC records…');try{
+ const m=await req('members',{},key);if(!Array.isArray(m.members)||m.members.some(x=>!Number.isSafeInteger(x.id)))throw Error('Unexpected roster response.');
+ const a=await crimes('available',key);
+ const h=await crimes('completed',key,{from:Math.floor(Date.now()/1000)-30*86400,sortby:'executed_at',sort:'DESC'});
+ data={members:m.members,active:a.rows,history:h.rows,historyComplete:h.complete,at:Math.floor(Date.now()/1000),demo:false};render();say('Live snapshot · '+time(data.at)+' UTC. '+(a.complete?'':'Active list may be incomplete; do not rely on totals. ')+(h.complete?'':'Completed history is partial. '));
+ }catch(e){say('Refresh failed: '+e.message+' Previous snapshot, if any, is unchanged.');}finally{lock(false);}};
+$('demo').onclick=()=>{if(busy)return;$('key').value='';const now=Math.floor(Date.now()/1000);const members=[{id:1,name:'Phoenix',is_in_oc:true,status:{state:'Okay'}},{id:2,name:'Reaper',is_in_oc:true,status:{state:'Hospital'}},{id:3,name:'Ghost',is_in_oc:false,status:{state:'Okay'}},{id:4,name:'Titan',is_in_oc:true,status:{state:'Okay'}}];const slot=(position,id,rate,item=null)=>({position,user:id?{id}:null,checkpoint_pass_rate:rate,item_requirement:item});data={members,at:now,demo:true,historyComplete:true,active:[{id:101,name:'Demo scenario A',difficulty:2,status:'Recruiting',ready_at:null,slots:[slot('Driver',1,83),slot('Lookout',null,0)]},{id:102,name:'Demo scenario B',difficulty:3,status:'Planning',ready_at:now-3600,slots:[slot('Muscle',2,65,{id:123,is_available:false}),slot('Driver',4,91)]}],history:[{id:100,name:'Demo scenario C',difficulty:1,status:'Successful',executed_at:now-86400,rewards:{money:500000,respect:25}},{id:99,name:'Demo scenario D',difficulty:2,status:'Failure',executed_at:now-172800,rewards:{money:0,respect:0}}]};render();say('DEMO — fictional data only.');};
+$('clear').onclick=()=>{data=null;$('key').value='';render();say('Session cleared. Previously downloaded exports are not deleted.');};
+for(const id of ['search','filter','threshold'])$(id).oninput=render;
+$('export').onclick=()=>{if(!data){say('Load a snapshot first.');return;}const roster=new Map(data.members.map(m=>[m.id,m]));const cell=v=>{let s=String(v??'');if(/^[\s]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const rows=[['source','snapshot_utc','crime_id','crime','difficulty','status','role','member_id','member','checkpoint_pass_rate','required_item_id','item_available']];for(const c of data.active)for(const s of c.slots)rows.push([data.demo?'demo':'live',time(data.at),c.id,c.name,c.difficulty,c.status,role(s),s.user?.id,name(s,roster),s.user?s.checkpoint_pass_rate:null,s.item_requirement?.id,s.user?s.item_requirement?.is_available:null]);const blob=new Blob([rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download='mars-oc-'+(data.demo?'demo':'live')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+render();
+</script></body></html>
