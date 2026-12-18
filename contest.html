@@ -1,0 +1,241 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.torn.com; img-src data:; base-uri 'none'; form-action 'none'"><title>Project Mars | Gym contest</title><style>
+:root{color-scheme:dark;--bg:#10141d;--panel:#191f2b;--line:#333b4b;--text:#e9edf5;--muted:#a5afc2;--accent:#f5a078}*{box-sizing:border-box}body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif;margin:0}main{max-width:1320px;margin:auto;padding:26px}header{display:flex;align-items:center;gap:17px;margin:0 0 24px}.planet{width:62px;height:62px;border-radius:50%;background:linear-gradient(145deg,#ffd0a0,#bd593b 55%,#743126);box-shadow:0 0 35px #be654a44}h1{margin:0;font-size:28px;letter-spacing:2px}h2{font-size:18px;margin:0 0 12px}p{margin:8px 0}small,.muted{color:var(--muted)}.panel,.kpi{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:16px;margin:0 0 16px}.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>label{display:grid;gap:4px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.kpi strong{display:block;font-size:27px;font-variant-numeric:tabular-nums}.kpi small{display:block}input,select,button{font:inherit;border:1px solid #465169;border-radius:7px;background:#111722;color:var(--text);padding:9px 11px}input[type=password]{width:240px}input[type=number]{width:120px}button{cursor:pointer}button.primary{background:#ef9b75;border-color:#ef9b75;color:#1c1513;font-weight:700}button:disabled{opacity:.45;cursor:not-allowed}button:hover:not(:disabled){filter:brightness(1.15)}.status{padding:10px;border-left:3px solid var(--accent);background:#262b36;margin:12px 0;overflow-wrap:anywhere}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:12px;text-transform:uppercase}td small{display:block;font-size:11px}.good{color:#80d5a6}.warn{color:#f4c079}.bad{color:#ff9e9e}a{color:#ffb894}details{margin:10px 0}summary{cursor:pointer;color:var(--accent)}footer{color:var(--muted);font-size:12px}input[type=checkbox]{accent-color:#ed9c76}#status{min-height:43px}#memberDetails{white-space:pre-line} @media(max-width:600px){main{padding:12px}h1{font-size:23px}input[type=password]{width:100%}}
+#timer{font-variant-numeric:tabular-nums;color:#ffba90;font-size:clamp(23px,4vw,38px);letter-spacing:1px}#podium .kpi{border-top:3px solid #f7cb74}#podium .kpi:nth-child(2){border-color:#c7d4e5}#podium .kpi:nth-child(3){border-color:#cc8759}.kpi{overflow-wrap:anywhere}.chart{height:4px;background:#f5a078;border-radius:5px;margin-top:5px}td:nth-child(5){font-weight:bold;color:#ffd5ba}h1{letter-spacing:1px}button.primary{background:#ffb58d}input{max-width:100%}.row>label{min-width:0}th,td{padding:8px}#status{margin-bottom:0}</style></head><body><main><header><div class="planet" aria-hidden="true"></div><div><small>ORION RESEARCH LABORATORIES</small><h1>GYM ENERGY CUP</h1><small>PROJECT MARS &nbsp; / &nbsp; 14 DAYS &nbsp; / &nbsp; v0.4</small></div></header>
+<p><a href="./">← Training dashboard</a></p>
+<section class="panel"><div class="row" style="justify-content:space-between"><div><h2 id="title">Organizer console</h2><strong id="timer">14 days</strong></div><button id="demo">Preview demo</button></div>
+<p id="dates"></p><p id="info" class="muted"></p>
+<p>Only gym E counts. Scores use the opening roster and the change in each player's gym counter. Ties share rank. Check flagged rows before awarding prizes manually.</p>
+<p class="warn">This browser does the tracking. Keep the tab visible, computer awake and clock accurate at the finish. A missed deadline cannot be reconstructed from a later total.</p>
+<div id="setup"><div class="terms" style="margin:12px 0;font-size:13px"><strong>API use and privacy</strong><table style="white-space:normal;table-layout:fixed;width:100%"><tr><th style="white-space:normal;width:30%;overflow-wrap:anywhere">Data storage</th><td style="white-space:normal;overflow-wrap:anywhere">This browser until deleted. Downloads remain wherever saved.</td></tr><tr><th style="white-space:normal;width:30%;overflow-wrap:anywhere">Data sharing</th><td style="white-space:normal;overflow-wrap:anywhere">No automatic sharing. Anyone with this browser profile or an exported file can read its records. Keep exports private. Inform participants before sharing standings within the faction. Use only with the key owner’s permission.</td></tr><tr><th style="white-space:normal;width:30%;overflow-wrap:anywhere">Purpose</th><td style="white-space:normal;overflow-wrap:anywhere">Measure gym energy for the faction contest. Only roster identity, membership duration, gym counters and timing are retained for scoring.</td></tr><tr><th style="white-space:normal;width:30%;overflow-wrap:anywhere">Key storage and sharing</th><td style="white-space:normal;overflow-wrap:anywhere">Sent only to Torn. Held in this tab until disconnect, error or page close. Never saved to disk by Mars.</td></tr><tr><th style="white-space:normal;width:30%;overflow-wrap:anywhere">Key access</th><td style="white-space:normal;overflow-wrap:anywhere">Organizer only. Faction API Access and a custom key with faction/basic, faction/members and faction/contributors. Members need no keys.</td></tr></table></div>
+<div class="row"><label>Your organizer key<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="16-character Torn key"></label>
+<button id="connect">Check access</button><button class="primary" id="start">Start 14 days</button><button id="refresh">Update scores</button><button id="disconnect">Disconnect</button></div>
+<p id="connection"></p>
+<label><input id="auto" type="checkbox" checked> Refresh every 30 minutes, near the cutoff and at the finish while connected and visible</label></div>
+<div class="status" id="status" role="status">Check access to preview coverage. Starting requires confirmation.</div></section>
+<div id="board" hidden><div class="cards" id="podium"></div>
+<section class="panel"><div class="row" style="justify-content:space-between"><h2 id="caption">Standings</h2><button id="export">Export standings CSV</button></div>
+<p id="review" class="warn"></p><p id="previous" class="muted"></p><div class="scroll"><table><thead><tr><th>Rank</th><th>Member</th><th>Opening E</th><th>Pre-cutoff E</th><th>Latest E</th><th>Contest E</th><th>Review</th></tr></thead><tbody id="rows"></tbody></table></div></section></div>
+<section class="panel" id="files"><h2>Contest records</h2><p>Back up after starting and at the finish. Keep one organizer tab open. To switch browsers, restore your own trusted backup and reconnect. Imported records are editable and unverified.</p>
+<div class="row"><button id="backup">Save backup</button><label>Restore backup<input id="restore" type="file" accept=".json"></label><button id="clear">Delete contest</button></div></section>
+<footer>All times UTC. Torn may cache results. Snapshots use the time the gym response arrives. When connected, reopening via Check access records a fresh snapshot. The first snapshot at or after the deadline freezes the standings. A late reading is flagged for review. No actions are taken in Torn.</footer></main><script>
+'use strict';
+const $=id=>document.getElementById(id),DAY=86400000,LENGTH=14*DAY,SLOT='orion.mars.cup.1';
+let lastCall=0;
+const num=n=>n==null?'—':n.toLocaleString('en-US'), stamp=t=>new Date(t).toISOString().replace('T',' ').slice(0,16)+' UTC';
+function int(v){if(!Number.isSafeInteger(v)||v<0)throw Error('Unexpected or out-of-range API number.');return v;}
+function obj(v){return v!==null&&typeof v==='object'&&!Array.isArray(v)}
+function text(v){if(typeof v!=='string')throw Error('Unexpected text field.');return v;}
+function validateKey(v){if(!/^[A-Za-z0-9]{16}$/.test(v))throw Error('Enter a valid 16-character Torn API key.');return v;}
+function say(s){$('status').textContent=s;}
+function parseBasic(d){const b=d.basic;return {id:int(b.id),name:text(b.name)};}
+function apiError(code){return ({2:'Invalid API key',5:'API rate limit reached',7:'Torn denied this selection for your account',16:'Insufficient API key access level',18:'API key paused',21:'Invalid category',25:'Invalid stat requested'})[code]||'API request rejected';}
+async function get(path,k,params={}){
+ try{return await request(path,k,params)}
+ catch(e){e.message=path+' — '+e.message+(path.startsWith('faction/')&&[7,16].includes(e.code)?' Check Faction API Access and your key permissions.':'');throw e;}
+}
+async function request(path,k,params){validateKey(k);await new Promise(r=>setTimeout(r,Math.max(0,1600-(Date.now()-lastCall))));lastCall=Date.now();let resp;try{resp=await fetch('https://api.torn.com/v2/'+path+'?'+new URLSearchParams({comment:'Project Mars Web',...params}),{headers:{Authorization:'ApiKey '+k,Accept:'application/json'},cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(18000)});}catch{throw Error('Cannot reach Torn. Check internet or browser cross-origin restrictions; try the hosted HTTPS version.');}let d;try{d=await resp.json()}catch{throw Error('Torn HTTP '+resp.status+(resp.status===403?' — forbidden; check faction permissions or service restrictions.':''));}if(d?.error){const c=Number(d.error.code);let e=Error('Torn API '+c+': '+apiError(c)+'.');e.code=c;throw e;}if(!resp.ok)throw Error('Torn HTTP '+resp.status);if(!obj(d))throw Error('Unexpected API response.');return d;}
+function node(tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e;}
+function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type}));const a=node('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@\t\r\n]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';}
+let cup=null,demo=null,key=null,verified=null,busy=false,raw=null,next=Infinity,blocked=false;
+const active=()=>demo||cup,utc=t=>new Date(t).toISOString().slice(0,19).replace('T',' ')+' UTC';
+const over=c=>c&&c.last.t>=c.first.t+LENGTH;
+function requireData(ok){if(!ok)throw Error('Incomplete or invalid data. No scores changed.');}
+function snapshot(t,list,contributors){
+ const people={},values={};
+ requireData(Array.isArray(list)&&list.length&&list.length<=500&&Array.isArray(contributors));
+ for(const m of contributors){
+  if(m.in_faction===false||m.in_faction===0)continue;
+  const id=int(m.id);requireData(id&&!Object.hasOwn(values,id));values[id]=int(m.value);
+ }
+ for(const m of list){
+  const id=int(m.id);requireData(id&&!Object.hasOwn(people,id));
+  people[id]={name:text(m.name),days:int(m.days_in_faction),e:values[id]??null};
+ }
+ requireData(Object.values(people).some(m=>m.e!==null));
+ return {t:int(t),people};
+}
+async function pull(){
+ const fresh=()=>({timestamp:Math.floor(Date.now()/1000)});
+ const b=parseBasic(await get('faction/basic',key,fresh()));
+ requireData(b.id);
+ if((cup&&cup.id!==b.id)||(verified&&verified.id!==b.id))throw Error('Wrong faction. Reconnect with a key from the original faction.');
+ const list=(await get('faction/members',key,fresh())).members;
+ const wait=cup?cup.first.t+LENGTH-Date.now():0;
+ if(wait>0&&wait<10000)await new Promise(resolve=>setTimeout(resolve,wait));
+ const data=await get('faction/contributors',key,{cat:'current',stat:'gymenergy',...fresh()});
+ const snap=snapshot(Date.now(),list,data.contributors);
+ requireData(parseBasic(await get('faction/basic',key,fresh())).id===b.id);
+ return {...b,snap};
+}
+function advance(c,s){
+ requireData(!over(c)&&s.t>c.last.t);
+ const flags={...c.flags};
+ for(const [id,a] of Object.entries(c.first.people)){
+  const x=c.last.people[id],y=s.people[id];
+  if(!y||!x||y.days<x.days)flags[id]='Roster change';
+  else if(y.e!==null&&((x.e!==null&&y.e<x.e)||(a.e!==null&&y.e<a.e)))flags[id]='Counter reset';
+  else if(x.e===null||y.e===null)flags[id]=flags[id]||'Missing reading';
+ }
+ return {...c,last:s,prior:s.t>=c.first.t+LENGTH?c.last:null,flags,count:c.count+1};
+}
+function standings(c){
+ const rows=Object.entries(c.first.people).map(([id,a])=>{
+  const b=c.last.people[id],end=b?.e??null,issue=a.e===null?'No opening E':c.flags[id]||(!b?'Left faction':end===null?'Missing E':end<a.e?'Counter reset':'');
+  return {id,name:a.name,start:a.e,end,issue,score:issue?null:end-a.e};
+ });
+ for(const [id,b] of Object.entries(c.last.people))if(!Object.hasOwn(c.first.people,id))rows.push({id,name:b.name,start:null,end:b.e,issue:'Joined later',score:null});
+ rows.sort((a,b)=>(b.score??-1)-(a.score??-1)||a.name.localeCompare(b.name));
+ rows.forEach((r,i)=>{if(r.score!==null)r.rank=i&&rows[i-1].score===r.score?rows[i-1].rank:i+1;});
+ return rows;
+}
+function decode(str){
+ const c=JSON.parse(str);
+ requireData(c.v===1&&int(c.id)&&int(c.count)&&obj(c.flags));
+ function clean(s){
+  requireData(obj(s.people)&&int(s.t)&&s.t<=Date.now()+60000);
+  const a=[],b=[];
+  for(const [k,m] of Object.entries(s.people)){
+   const id=Number(k);requireData(String(id)===k);
+   a.push({id,name:m.name,days_in_faction:m.days});
+   if(m.e!==null)b.push({id,value:m.e});
+  }
+  return snapshot(s.t,a,b);
+ }
+ const first=clean(c.first),last=clean(c.last),flags={};
+ requireData(last.t>=first.t);
+ for(const [id,f] of Object.entries(c.flags)){
+  requireData(Object.hasOwn(first.people,id)&&['Roster change','Counter reset','Missing reading'].includes(f));flags[id]=f;
+ }
+ const prior=c.prior?clean(c.prior):null;if(prior)requireData(prior.t>=first.t&&prior.t<first.t+LENGTH&&last.t>=first.t+LENGTH);
+ return {v:1,prior,id:c.id,name:text(c.name),first,last,flags,count:c.count,imported:!!c.imported};
+}
+function save(c){
+ const str=c?JSON.stringify(c):null;
+ try{
+  if(localStorage.getItem(SLOT)!==raw)throw Error();
+  if(c)localStorage.setItem(SLOT,str);else localStorage.removeItem(SLOT);
+ }catch{throw Error('Could not save. Check storage space or reload if another tab changed the contest.');}
+ raw=str;cup=c;
+}
+function drop(){key=null;verified=null;next=Infinity;$('key').value='';}
+function schedule(){
+ const end=cup?.first.t+LENGTH;
+ next=cup&&!over(cup)&&key?Math.min(Date.now()+1800000,Date.now()<end-60000?end-60000:end-7000):Infinity;
+}
+function clock(){
+ const c=active();if(!c){$('timer').textContent='14 days';return;}
+ const ms=c.first.t+LENGTH-Date.now();
+ const sec=Math.max(0,Math.ceil(ms/1000));
+ $('timer').textContent=over(c)?'Standings frozen':ms<=0?'Finish reading due':Math.floor(sec/86400)+'d '+[3600,60,1].map((n,i)=>String(Math.floor(sec/n)%(i?60:24)).padStart(2,'0')).join(':');
+ if(cup&&!demo&&!over(cup))$('refresh').textContent=ms<=0?'Capture finish':'Update scores';
+}
+function render(){
+ const c=active();
+ $('files').hidden=$('setup').hidden=!!demo;$('board').hidden=!c;
+ $('demo').textContent=demo?'Exit demo':'Preview demo';
+ $('title').textContent=(demo?'DEMO • ':'')+(c?c.name+' #'+c.id:'Organizer console');
+ $('connection').textContent=key&&verified?'Connected to '+verified.name+' #'+verified.id+' • '+verified.coverage+' gym counters available.':'Disconnected. Only an authorized organizer needs a key.';
+ for(const id of ['demo','key','connect','start','refresh','auto','disconnect','backup','restore','clear','export'])$(id).disabled=busy;
+ $('start').disabled=busy||!key||!!cup||blocked;
+ $('refresh').disabled=busy||!key||!cup||!!over(cup);
+ $('disconnect').disabled=busy||!key;
+ $('clear').disabled=busy||(!cup&&!blocked);$('backup').disabled=busy||!cup;
+ $('restore').disabled=busy||!!cup||blocked;
+ $('connect').disabled=busy||!!over(cup)||blocked;
+ clock();
+ $('dates').textContent=c?'Start '+utc(c.first.t)+' • Deadline '+utc(c.first.t+LENGTH):'No contest running';
+ $('info').textContent=c?'Latest reading '+utc(c.last.t)+' • '+c.count+' snapshots'+(c.imported?' • Restored from an unverified backup':''):'Check access, then start when the competition opens.';
+ if(!c)return;
+ $('previous').textContent=c.prior?'Last reading before deadline '+utc(c.prior.t)+'. Compare the two readings for any changes.':'';
+ const rows=standings(c),ranked=rows.filter(r=>r.rank),late=Math.ceil((c.last.t-c.first.t-LENGTH)/1000);
+ $('review').textContent=[late>0?'Finish reading '+late+' seconds late. Scores may include extra training. Verify before awarding prizes.':'',rows.length>ranked.length?(rows.length-ranked.length)+' unranked. Check the review column.':'',c.count===1?'Opening totals recorded. Scores start at zero.':''].filter(Boolean).join(' ');
+ $('caption').textContent=over(c)?late>0?'Provisional results':'Final standings':'Live standings';
+ $('rows').replaceChildren();$('podium').replaceChildren();
+ for(const r of rows){
+  if(c.count>1&&r.rank<=3&&r.score>0){
+   const card=node('div',null,'kpi');card.style.borderTopColor=['','#f7cb74','#c7d4e5','#cc8759'][r.rank];
+   card.append(node('small','#'+r.rank+'  /  '+r.name),node('strong',num(r.score)+' E'));$('podium').append(card);
+  }
+  const tr=node('tr');
+  for(const v of [r.rank??'—',r.name+' #'+r.id,num(r.start),num(c.prior?.people[r.id]?.e),num(r.end),num(r.score),r.issue||'—'])tr.append(node('td',v));
+  $('rows').append(tr);
+ }
+}
+async function run(fn){
+ if(busy)return;
+ busy=true;render();
+ try{await fn();}
+ catch(e){drop();say(e.message||'Operation failed. Check the saved standings.');}
+ finally{busy=false;render();}
+}
+$('connect').onclick=()=>run(async()=>{
+ const k=$('key').value.trim();drop();key=validateKey(k);say('Checking gym counter access…');
+ const {id,name,snap}=await pull(),all=Object.values(snap.people);
+ verified={id,name,coverage:all.filter(p=>p.e!==null).length+' / '+all.length};
+ say(cup?'Access verified. Updating this contest…':'Access verified. No contest started. Check roster coverage before starting.');
+ if(cup)record(snap);
+});
+function record(snap){
+ save(advance(cup,snap));
+ if(over(cup)){drop();say('Finish recorded. Check the timestamps and review flags before awarding prizes.');}
+ else{schedule();say('Scores saved in this browser.');}
+}
+$('start').onclick=()=>run(async()=>{
+ if(!key||!verified||cup||demo)return;
+ if(!confirm('Start a 14-day contest now for '+verified.name+'? Only members with an opening gym counter can be ranked.'))return;
+ say('Capturing opening counters…');
+ const {id,name,snap}=await pull();
+ const missing=Object.values(snap.people).filter(m=>m.e===null);
+ if(missing.length&&!confirm('Missing opening counters for '+missing.map(m=>m.name).join(', ')+'. Continue with these members unranked?')){say('Start cancelled.');return;}
+ save({v:1,id,name,first:snap,last:snap,flags:{},count:1});
+ schedule();say('Contest started. Save a backup now and keep this browser available for the finish.');
+});
+$('refresh').onclick=()=>run(async()=>{
+ if(!key||!cup||demo||over(cup))return;
+ say('Reading gym counters…');record((await pull()).snap);
+});
+$('disconnect').onclick=()=>{drop();render();say('Disconnected. Your local contest remains saved.');};
+$('auto').onchange=()=>{if($('auto').checked&&cup)next=Math.min(next,cup.first.t+LENGTH-7000);};
+function tick(){
+ clock();
+ if(!busy&&!demo&&key&&cup&&!over(cup)&&$('auto').checked&&document.visibilityState==='visible'&&Date.now()>=next)$('refresh').click();
+}
+$('backup').onclick=()=>download('mars-cup-'+cup.id+'-'+cup.last.t+'.json',JSON.stringify(cup),'application/json');
+$('restore').onchange=()=>run(async()=>{
+ const file=$('restore').files[0];$('restore').value='';
+ if(!file||cup||demo)return;
+ requireData(file.size<2000000);
+ const c=decode(await file.text());
+ if(confirm('Restore '+c.name+' starting '+utc(c.first.t)+'? Only trust your own backups.')){
+  drop();save({...c,imported:true});say('Backup restored. Reconnect to update an active contest.');
+ }
+});
+$('clear').onclick=()=>run(async()=>{
+ if(!demo&&confirm('Delete the contest from this browser? Save a backup first. This cannot be undone.')){
+ drop();save(null);blocked=false;say('Local contest deleted.');}
+});
+$('export').onclick=()=>{
+ const c=active(),deadline=c.first.t+LENGTH;
+ const a=[['status','faction_id','player_id','member','rank','opening_E','latest_E','contest_E','review','start_utc','deadline_utc','reading_utc','late_seconds','restored','prior_reading_utc','prior_E']];
+ for(const r of standings(c))a.push([demo?'DEMO':$('caption').textContent,c.id,r.id,r.name,r.rank,r.start,r.end,r.score,r.issue,utc(c.first.t),utc(deadline),utc(c.last.t),Math.max(0,Math.ceil((c.last.t-deadline)/1000)),!!c.imported,c.prior?utc(c.prior.t):'',c.prior?.people[r.id]?.e]);
+ download((demo?'demo-':'')+'mars-cup-'+c.id+'-'+c.last.t+'.csv','\ufeff'+a.map(row=>row.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');
+};
+$('demo').onclick=()=>{
+ drop();
+ if(demo){demo=null;say('Back to live mode. Reconnect to resume automatic readings.');}
+ else{
+ const now=Date.now(),list=['Phoenix','Nova','Reaper','Ghost','Rookie'].map((name,i)=>({name,id:i+1,days_in_faction:40}));
+ const shot=(t,values)=>snapshot(t,list,values.map((value,i)=>({id:i+1,value})));
+ const first=shot(now-9*DAY,[25000,44000,84000,7000,3200]);
+ demo=advance({id:1,name:'Red Horizon',first,last:first,flags:{},count:1},shot(now,[39250,57200,95900,12500,100]));
+ say('Fictional standings. No API calls or changes to live data.');}
+ render();
+};
+try{raw=localStorage.getItem(SLOT);if(raw!==null)cup=decode(raw);}
+catch{blocked=true;say('Cannot read local contest. Check browser storage or clear the damaged record before restoring a backup.');}
+if(cup)say(over(cup)?'Saved results loaded.':'Saved contest loaded. Check access to capture a fresh reading and resume tracking.');
+window.addEventListener('storage',e=>{if(e.key===SLOT||e.key===null){drop();render();say('Storage changed in another tab. Reload before continuing.');}});
+document.addEventListener('visibilitychange',tick);
+setInterval(tick,1000);render();
+</script></body></html>
